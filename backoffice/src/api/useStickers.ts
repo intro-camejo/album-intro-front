@@ -19,7 +19,7 @@ export const useStickers = (filters: StickerFilters) => {
   });
 
   const createSticker = useMutation({
-    mutationFn: (formData: FormData) => axios.post('/stickers', formData),
+    mutationFn: (formData: FormData) => axios.post('/stickers/upload', formData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stickers'] });
       queryClient.invalidateQueries({ queryKey: ['themes'] });

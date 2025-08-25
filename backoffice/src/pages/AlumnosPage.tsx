@@ -11,6 +11,7 @@ import { DataStateWrapper } from '../components/common/loading-state';
 import SearchInput from '../components/common/search-input';
 import Pagination from '../components/common/pagination';
 import StudentTable from '../components/alumnos/student-table';
+import { Toaster, toaster } from '../components/ui/toaster';
 import { TABLE, LAYOUT, MODAL, FORM } from '../constants/ui';
 
 interface AlumnoForm extends CreateAlumnoRequest {}
@@ -69,9 +70,19 @@ const AlumnosPage: React.FC = () => {
       setCsvFile(null);
       setBulkModalOpen(false);
       queryClient.invalidateQueries({ queryKey: ['alumnos'] });
+      toaster.create({
+        title: 'Carga masiva completada',
+        description: `${result.success} alumnos procesados exitosamente`,
+        type: 'success'
+      });
     },
     onError: (err: unknown) => {
       console.error('Error en carga masiva:', err);
+      toaster.create({
+        title: 'Error en carga masiva',
+        description: 'No se pudo procesar el archivo CSV. Verifique el formato del archivo.',
+        type: 'error'
+      });
     },
   });
 
@@ -369,6 +380,7 @@ const AlumnosPage: React.FC = () => {
           </Dialog.Positioner>
         </Portal>
       </Dialog.Root>
+      <Toaster />
     </Box>
   );
 };

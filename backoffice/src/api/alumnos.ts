@@ -56,4 +56,9 @@ export const getPackGenerationStats = async () => {
 export const deleteAlumno = async (alumnoId: string) => {
   const response = await axiosInstance.delete(`/users/alumnos/${alumnoId}`);
   return response.data;
+};
+
+export const sendPackToAllAlumnos = async () => {
+  const response = await axiosInstance.post('/users/alumnos/send-pack-to-all');
+  return response.data;
 }; 

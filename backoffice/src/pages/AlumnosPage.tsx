@@ -1,11 +1,12 @@
 import React, { useState, useCallback } from 'react';
 import {
-  Box, Button, Heading, VStack, Flex, Portal, Dialog, CloseButton, Fieldset, Field, Icon, Input
+  Box, Button, Heading, VStack, Flex, Portal, Dialog, CloseButton, Fieldset, Field, Icon, Input, Text
 } from '@chakra-ui/react';
-import { HiPlus, HiUpload } from 'react-icons/hi';
+import { HiPlus, HiUpload, HiGift } from 'react-icons/hi';
+import { GiHammerSickle } from 'react-icons/gi';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { getAlumnos, addAlumno, bulkUploadAlumnos, sendPackToAlumno } from '../api/alumnos';
+import { getAlumnos, addAlumno, bulkUploadAlumnos, sendPackToAlumno, sendPackToAllAlumnos } from '../api/alumnos';
 import type { CreateAlumnoRequest, SortOrder, BulkUploadResult } from '../types/api';
 import { DataStateWrapper } from '../components/common/loading-state';
 import SearchInput from '../components/common/search-input';
@@ -34,6 +35,7 @@ const AlumnosPage: React.FC = () => {
   const [csvResult, setCsvResult] = useState<BulkUploadResult | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [sendToAllModalOpen, setSendToAllModalOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(TABLE.DEFAULT_PAGE_SIZE);
   const [sortBy, setSortBy] = useState<string>('');
@@ -98,6 +100,27 @@ const AlumnosPage: React.FC = () => {
     },
   });
 
+  const sendToAllMutation = useMutation({
+    mutationFn: sendPackToAllAlumnos,
+    onSuccess: (result: { success: number; errors: Array<{ alumnoId: number; error: string }> }) => {
+      setSendToAllModalOpen(false);
+      toaster.create({
+        title: 'Packs enviados',
+        description: `${result.success} packs enviados exitosamente${result.errors.length > 0 ? ` (${result.errors.length} errores)` : ''}`,
+        type: result.errors.length > 0 ? 'warning' : 'success'
+      });
+    },
+    onError: (err: unknown) => {
+      console.error('Error al enviar packs a todos:', err);
+      setSendToAllModalOpen(false);
+      toaster.create({
+        title: 'Error al enviar packs',
+        description: 'No se pudieron enviar los packs a todos los alumnos',
+        type: 'error'
+      });
+    },
+  });
+
   // Form and action handlers
   const handleResetForm = (): void => {
     setForm({ nombre: '', apellido: '', padron: '', email: '' });
@@ -148,6 +171,10 @@ const AlumnosPage: React.FC = () => {
     sendPackMutation.mutate(alumnoId);
   }, [sendPackMutation]);
 
+  const handleSendToAll = (): void => {
+    sendToAllMutation.mutate();
+  };
+
   // Modal handlers
   const handleCloseAddModal = (): void => {
     setAddModalOpen(false);
@@ -181,6 +208,10 @@ const AlumnosPage: React.FC = () => {
             <Button colorScheme="green" onClick={() => setBulkModalOpen(true)}>
               <Icon as={HiUpload} boxSize="1.2em" mr={2} />
               Carga masiva de alumnos
+            </Button>
+            <Button colorScheme="red" onClick={() => setSendToAllModalOpen(true)}>
+              <Icon as={GiHammerSickle} boxSize="1.2em" mr={2} />
+              Figuritas para todos
             </Button>
           </Flex>
         </Flex>
@@ -380,6 +411,54 @@ const AlumnosPage: React.FC = () => {
           </Dialog.Positioner>
         </Portal>
       </Dialog.Root>
+
+      {/* Send to All Confirmation Modal */}
+      <Dialog.Root open={sendToAllModalOpen} onOpenChange={(details) => { if (!details.open) setSendToAllModalOpen(false); }}>
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content maxW={MODAL.MAX_WIDTH.SM}>
+              <Dialog.Header>
+                <Dialog.Title>Confirmar envío de figuritas</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>
+                <VStack gap={LAYOUT.SPACING.MD} align="stretch">
+                  <Text>
+                    ¿Estás seguro de que quieres enviar un pack de figuritas a <strong>todos los alumnos</strong> registrados?
+                  </Text>
+                  <Box p={3} bg="orange.50" borderRadius={LAYOUT.BORDER_RADIUS.MD} border="1px solid" borderColor="orange.200">
+                    <Text fontSize="sm" color="orange.800">
+                      <strong>Nota:</strong> Esta acción enviará un pack común (5 figuritas) a cada alumno en la base de datos. No se puede deshacer.
+                    </Text>
+                  </Box>
+                </VStack>
+              </Dialog.Body>
+              <Dialog.Footer>
+                <Button variant="ghost" onClick={() => setSendToAllModalOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button 
+                  colorScheme="red"
+                  onClick={handleSendToAll}
+                  loading={sendToAllMutation.isPending}
+                  disabled={sendToAllMutation.isPending}
+                >
+                  Enviar a todos
+                </Button>
+              </Dialog.Footer>
+              <CloseButton 
+                size="sm" 
+                onClick={() => setSendToAllModalOpen(false)}
+                position="absolute" 
+                top={2} 
+                right={2}
+                aria-label="Cerrar modal" 
+              />
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
+      
       <Toaster />
     </Box>
   );

@@ -53,19 +53,22 @@ const PageSizeSelect: React.FC<PageSizeSelectProps> = ({ pageSize, onPageSizeCha
  * Pagination navigation buttons
  */
 const PaginationControls: React.FC<PaginationControlsProps> = ({ pagination, onPageChange }) => {
-  const handlePreviousPage = (): void => {
+  const handlePreviousPage = (e: React.MouseEvent): void => {
+    e.preventDefault();
     if (pagination.hasPreviousPage) {
       onPageChange(pagination.page - 1);
     }
   };
 
-  const handleNextPage = (): void => {
+  const handleNextPage = (e: React.MouseEvent): void => {
+    e.preventDefault();
     if (pagination.hasNextPage) {
       onPageChange(pagination.page + 1);
     }
   };
 
-  const handlePageClick = (pageNumber: number): void => {
+  const handlePageClick = (pageNumber: number) => (e: React.MouseEvent): void => {
+    e.preventDefault();
     onPageChange(pageNumber);
   };
 
@@ -101,7 +104,7 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({ pagination, onP
           key={pageNum}
           variant={pageNum === pagination.page ? "solid" : "outline"}
           colorScheme={pageNum === pagination.page ? "blue" : "gray"}
-          onClick={() => handlePageClick(pageNum)}
+          onClick={handlePageClick(pageNum)}
           size="sm"
           aria-label={`Ir a página ${pageNum}`}
           aria-current={pageNum === pagination.page ? 'page' : undefined}
